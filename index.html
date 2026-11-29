@@ -1,438 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Code XR Admin</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<title>개요 · Code XR Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<style>
-/* Layout: floating spatial UI — glass sidebar | (glass top-bar pill / glass content panel), 18px gaps over a blurred ocean mesh. Single dark look by design. */
-:root {
-  --navy: #0b2a3d;
-  --teal: #1d5f7a;
-  --ocean: #2f6fa8;
-  --accent: #5ec8f2;
-  --accent-rgb: 94, 200, 242;
-  --fg: #ffffff;
-  --fg-85: rgba(255,255,255,.85);
-  --fg-70: rgba(255,255,255,.70);
-  --fg-50: rgba(255,255,255,.50);
-  --fg-35: rgba(255,255,255,.35);
-  --glass: rgba(255,255,255,.08);
-  --glass-2: rgba(255,255,255,.12);
-  --glass-3: rgba(255,255,255,.18);
-  --stroke: rgba(255,255,255,.20);
-  --stroke-soft: rgba(255,255,255,.10);
-  --ink: #0b2233;
-  --shadow: 0 24px 60px -24px rgba(2,14,26,.65), 0 2px 8px -2px rgba(2,14,26,.25);
-  --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --r-panel: 24px;
-  --r-card: 18px;
-  --gap: 18px;
-  --ease: cubic-bezier(.2,.7,.2,1);
-  color-scheme: dark;
-}
-
-* { box-sizing: border-box; }
-html, body { min-height: 100%; }
-body {
-  margin: 0;
-  font-family: var(--font);
-  font-size: 14px;
-  color: var(--fg);
-  background: var(--navy);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* ---------- Background mesh ---------- */
-.mesh {
-  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
-  background:
-    radial-gradient(120% 90% at 0% 0%, var(--teal) 0%, transparent 55%),
-    radial-gradient(90% 80% at 100% 20%, var(--ocean) 0%, transparent 60%),
-    radial-gradient(100% 90% at 50% 110%, #164c66 0%, transparent 60%),
-    linear-gradient(160deg, var(--navy) 0%, #12405a 50%, #1b4f7e 100%);
-}
-.mesh span {
-  position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55;
-  animation: drift 28s var(--ease) infinite alternate;
-}
-.mesh .b1 { width: 46vw; height: 46vw; left: -8vw; top: 30vh; background: #2a8fb0; }
-.mesh .b2 { width: 38vw; height: 38vw; right: -6vw; top: -10vh; background: #3f83c9; animation-duration: 34s; }
-.mesh .b3 { width: 30vw; height: 30vw; left: 40vw; bottom: -14vh; background: #5ec8f2; opacity: .28; animation-duration: 40s; }
-.mesh .b4 { width: 22vw; height: 22vw; left: 28vw; top: 6vh; background: #ffffff; opacity: .10; animation-duration: 30s; }
-@keyframes drift {
-  from { transform: translate3d(0,0,0) scale(1); }
-  to   { transform: translate3d(4vw,-3vh,0) scale(1.12); }
-}
-.mesh::after { /* fine grain to kill banding */
-  content: ""; position: absolute; inset: 0; opacity: .06; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' fill='%23fff'/%3E%3C/svg%3E");
-}
-
-/* ---------- Glass primitive ---------- */
-.glass {
-  position: relative;
-  background: linear-gradient(180deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.06) 100%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
-  backdrop-filter: blur(28px) saturate(150%);
-  border: 1px solid var(--stroke);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.04), var(--shadow);
-  border-radius: var(--r-panel);
-}
-.glass::before { /* top sheen */
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255,255,255,.10), transparent 28%);
-}
-
-/* ---------- App shell ---------- */
-.app {
-  position: relative; z-index: 1;
-  display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  gap: var(--gap);
-  padding-block: var(--gap);
-  padding-left: max(var(--gap), env(safe-area-inset-left, 0px));
-  padding-right: max(var(--gap), env(safe-area-inset-right, 0px));
-  min-height: 100vh;
-}
-.col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
-
-/* ---------- Sidebar ---------- */
-.sidebar {
-  position: sticky; top: var(--gap);
-  height: calc(100vh - var(--gap) * 2);
-  display: flex; flex-direction: column;
-  padding: 18px 14px 14px;
-  overflow: hidden;
-}
-.brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 18px; }
-.logo {
-  width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
-  background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.08));
-  border: 1px solid var(--stroke);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 20px -8px rgba(var(--accent-rgb), .6);
-}
-.logo svg { width: 22px; height: 22px; }
-.brand b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
-.brand small { display: block; font-size: 12px; color: var(--fg-50); margin-top: 2px; }
-
-.nav { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: none; }
-.nav::-webkit-scrollbar { display: none; }
-.nav h6 {
-  margin: 16px 10px 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--fg-50);
-}
-.nav h6:first-child { margin-top: 4px; }
-.nav a {
-  position: relative; display: flex; align-items: center; gap: 12px;
-  height: 40px; padding: 0 10px 0 12px; border-radius: 999px;
-  color: var(--fg-85); text-decoration: none; font-weight: 500;
-  border: 1px solid transparent;
-  transition: background .25s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease), color .25s;
-}
-.nav a svg.i { opacity: .85; }
-.nav a:hover { background: var(--glass); color: var(--fg); border-color: var(--stroke-soft); }
-.nav a .count {
-  margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
-  display: grid; place-items: center; font-size: 11px; font-weight: 600;
-  background: var(--glass-2); color: var(--fg-85); border: 1px solid var(--stroke-soft);
-  font-variant-numeric: tabular-nums;
-}
-.nav a.active {
-  color: var(--fg);
-  background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.10));
-  border-color: rgba(var(--accent-rgb), .65);
-  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .12), 0 0 22px -2px rgba(var(--accent-rgb), .45), inset 0 0 16px rgba(var(--accent-rgb), .20), inset 0 1px 0 rgba(255,255,255,.3);
-}
-.nav a.active svg.i { opacity: 1; color: var(--accent); }
-.nav a.active .count { background: var(--accent); color: var(--ink); border-color: transparent; }
-
-.plan { margin-top: 12px; padding: 14px; border-radius: var(--r-card);
-  background: rgba(255,255,255,.07); border: 1px solid var(--stroke-soft);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
-}
-.plan-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.plan b { font-size: 13px; font-weight: 600; }
-.plan .seats { font-size: 12px; color: var(--fg-70); font-variant-numeric: tabular-nums; }
-.bar { margin-top: 10px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
-.bar i { display: block; height: 100%; width: 65%; border-radius: inherit;
-  background: linear-gradient(90deg, rgba(var(--accent-rgb), .7), var(--accent));
-  box-shadow: 0 0 12px rgba(var(--accent-rgb), .7);
-}
-.plan p { margin: 10px 0 0; font-size: 12px; color: var(--fg-50); }
-.plan p a { color: var(--fg-85); text-decoration: none; border-bottom: 1px solid var(--stroke); }
-
-/* ---------- Top bar ---------- */
-.topbar {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 10px 10px 12px;
-  border-radius: 999px;
-}
-.icon-btn.menu-btn { display: none; }
-.search {
-  flex: 1; min-width: 0; max-width: 620px;
-  display: flex; align-items: center; gap: 10px;
-  height: 46px; padding: 0 8px 0 16px; border-radius: 999px;
-  background: rgba(255,255,255,.07); border: 1px solid var(--stroke-soft);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.12);
-  transition: background .25s var(--ease), border-color .25s, box-shadow .25s;
-}
-.search:focus-within { background: rgba(255,255,255,.12); border-color: rgba(var(--accent-rgb), .55); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .12), 0 0 24px -6px rgba(var(--accent-rgb), .55); }
-.search svg.i { color: var(--fg-70); }
-.search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 14px; }
-.search input::placeholder { color: var(--fg-50); }
-kbd {
-  font-family: var(--font); font-size: 11.5px; font-weight: 500; color: var(--fg-70);
-  padding: 4px 9px; border-radius: 999px; white-space: nowrap;
-  background: rgba(255,255,255,.10); border: 1px solid var(--stroke-soft);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.2);
-}
-.tb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.icon-btn {
-  position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none;
-  display: grid; place-items: center;
-  background: rgba(255,255,255,.08); border: 1px solid var(--stroke-soft);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
-  transition: background .25s var(--ease), box-shadow .25s var(--ease), transform .25s var(--ease);
-}
-.icon-btn:hover { background: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 22px -4px rgba(var(--accent-rgb), .55); }
-.icon-btn.ai {
-  border: 0;
-  background: conic-gradient(from 210deg, #5ec8f2, #7f8cff, #c77dff, #ff7eb6, #ffb86b, #8ef0c0, #5ec8f2);
-  box-shadow: 0 0 0 1px rgba(255,255,255,.35) inset, 0 8px 24px -6px rgba(199,125,255,.6), 0 0 26px -6px rgba(94,200,242,.7);
-}
-.icon-btn.ai::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 55%); }
-.icon-btn.ai svg { position: relative; z-index: 1; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
-.icon-btn.ai:hover { transform: rotate(-12deg) scale(1.04); }
-.icon-btn.light { background: #fff; color: var(--ink); border-color: #fff; box-shadow: 0 8px 22px -8px rgba(0,0,0,.4); }
-.icon-btn.light:hover { background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.18), 0 8px 26px -6px rgba(255,255,255,.45); }
-.icon-btn.light .dot { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px #fff; }
-.user { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 6px; margin-left: 4px; border-left: 1px solid var(--stroke-soft); }
-.avatar {
-  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  background: linear-gradient(160deg, #8fdcf7, var(--accent));
-  color: var(--ink); font-weight: 700; font-size: 13px; letter-spacing: .02em;
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .22), 0 6px 18px -6px rgba(var(--accent-rgb), .8);
-  margin-left: 8px;
-}
-.user b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
-.user small { display: block; font-size: 12px; color: var(--fg-50); white-space: nowrap; }
-
-/* ---------- Main panel ---------- */
-.panel { padding: 30px 30px 26px; animation: focusIn .7s var(--ease) both; }
-@keyframes focusIn {
-  from { opacity: .35; filter: blur(10px); transform: translateY(6px) scale(.995); }
-  to   { opacity: 1; filter: none; transform: none; }
-}
-.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-50); margin-bottom: 10px; }
-.eyebrow .live { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulse 2.4s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .35; } }
-h1 { margin: 0; font-size: clamp(30px, 3.4vw, 40px); font-weight: 600; letter-spacing: -.025em; line-height: 1.1; text-wrap: balance; }
-.desc { margin: 10px 0 0; max-width: 60ch; color: var(--fg-70); font-size: 14.5px; line-height: 1.55; }
-.actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.btn {
-  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px;
-  border-radius: 999px; font-weight: 500; font-size: 14px; white-space: nowrap;
-  border: 1px solid var(--stroke); background: rgba(255,255,255,.08);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
-  transition: background .25s var(--ease), box-shadow .25s var(--ease), border-color .25s, opacity .25s;
-}
-.btn:hover { background: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 24px -6px rgba(var(--accent-rgb), .5); }
-.btn.solid {
-  background: linear-gradient(180deg, rgba(8,30,45,.85), rgba(6,22,34,.92));
-  border-color: rgba(255,255,255,.14);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 26px -10px rgba(0,0,0,.6);
-}
-.btn.solid svg.i { color: var(--accent); }
-.btn.solid:hover { border-color: rgba(var(--accent-rgb), .5); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 26px -6px rgba(var(--accent-rgb), .6); }
-.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-.btn .n { font-variant-numeric: tabular-nums; color: var(--fg-70); }
-
-/* stat strip */
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 26px; }
-.stat { padding: 14px 16px; border-radius: var(--r-card); background: rgba(255,255,255,.05); border: 1px solid var(--stroke-soft); }
-.stat span { display: block; font-size: 12px; color: var(--fg-50); }
-.stat b { display: block; margin-top: 6px; font-size: 22px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.stat b small { font-size: 12px; font-weight: 500; color: var(--fg-50); margin-left: 4px; letter-spacing: 0; }
-
-/* filter row */
-.filters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--stroke-soft); }
-.filters .search { flex: 0 1 300px; height: 42px; }
-.seg {
-  display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
-  background: rgba(255,255,255,.06); border: 1px solid var(--stroke-soft);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.12);
-}
-.seg button {
-  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px;
-  border-radius: 999px; border: 1px solid transparent; background: none; color: var(--fg-70); font-weight: 500; white-space: nowrap;
-  transition: background .25s var(--ease), color .25s, border-color .25s, box-shadow .25s;
-}
-.seg button:hover { color: var(--fg); background: rgba(255,255,255,.06); }
-.seg button[aria-pressed="true"], .seg button[aria-selected="true"] {
-  color: var(--fg); background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.12));
-  border-color: rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px -6px rgba(0,0,0,.4);
-}
-.seg .badge {
-  min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
-  font-size: 11px; font-weight: 600; background: rgba(255,255,255,.10); color: var(--fg-70);
-  font-variant-numeric: tabular-nums; transition: background .25s, color .25s;
-}
-.seg button[aria-selected="true"] .badge { background: var(--accent); color: var(--ink); box-shadow: 0 0 12px rgba(var(--accent-rgb), .6); }
-.seg.icons button { width: 38px; padding: 0; justify-content: center; }
-.filters .spacer { flex: 1; }
-
-/* list */
-.list-head, .row {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 2.2fr) minmax(0, 1.8fr) 120px 112px;
-  align-items: center; gap: 16px;
-}
-.list-head { margin-top: 18px; padding: 0 16px 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-50); font-weight: 600; }
-.list-head span:last-child { text-align: right; }
-.rows { display: flex; flex-direction: column; gap: 8px; }
-.row {
-  padding: 12px 16px; border-radius: var(--r-card);
-  background: rgba(255,255,255,.05); border: 1px solid var(--stroke-soft);
-  transition: background .25s var(--ease), border-color .25s, box-shadow .25s, opacity .3s, transform .3s var(--ease);
-  animation: rowIn .45s var(--ease) both;
-}
-.row:hover { background: rgba(255,255,255,.10); border-color: var(--stroke); box-shadow: 0 0 26px -10px rgba(var(--accent-rgb), .5); }
-.row.sel { border-color: rgba(var(--accent-rgb), .55); background: rgba(var(--accent-rgb), .08); }
-.row.leaving { opacity: 0; transform: translateX(14px); filter: blur(4px); }
-@keyframes rowIn { from { opacity: .3; filter: blur(6px); transform: translateY(4px); } to { opacity: 1; filter: none; transform: none; } }
-
-.check { position: relative; width: 20px; height: 20px; }
-.check input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.check span { position: absolute; inset: 0; border-radius: 7px; border: 1.5px solid var(--fg-35); background: rgba(255,255,255,.04); transition: all .2s; pointer-events: none; }
-.check input:checked + span { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 12px rgba(var(--accent-rgb), .6); }
-.check input:checked + span::after { content: ""; position: absolute; left: 6px; top: 2.5px; width: 5px; height: 10px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.check input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.item { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.thumb {
-  width: 40px; height: 40px; border-radius: 13px; flex: none; display: grid; place-items: center;
-  background: linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.06));
-  border: 1px solid var(--stroke-soft); box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
-  color: var(--fg-85);
-}
-.item b { display: block; font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.item small { display: block; margin-top: 3px; font-size: 12px; color: var(--fg-50); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.reason { min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--fg-70); font-size: 13px; }
-.reason span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip {
-  flex: none; height: 22px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11px; font-weight: 600; color: var(--fg-85);
-  background: rgba(255,255,255,.08); border: 1px solid var(--stroke-soft);
-}
-.chip.ai { color: var(--accent); border-color: rgba(var(--accent-rgb), .35); background: rgba(var(--accent-rgb), .08); }
-.chip svg.i { width: 12px; height: 12px; stroke-width: 2; }
-.risk { display: flex; flex-direction: column; gap: 6px; }
-.risk-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--fg-70); font-variant-numeric: tabular-nums; }
-.risk-top b { font-weight: 600; color: var(--fg); }
-.meter { height: 5px; border-radius: 999px; background: rgba(255,255,255,.10); overflow: hidden; }
-.meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(255,255,255,.55), #fff); }
-.meter.high i { background: linear-gradient(90deg, rgba(var(--accent-rgb),.6), var(--accent)); box-shadow: 0 0 10px rgba(var(--accent-rgb), .8); }
-.row-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.mini {
-  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(255,255,255,.07); border: 1px solid var(--stroke-soft); color: var(--fg-85);
-  transition: background .2s var(--ease), color .2s, border-color .2s, box-shadow .2s;
-}
-.mini svg.i { width: 16px; height: 16px; }
-.mini:hover { background: rgba(255,255,255,.16); color: #fff; }
-.mini.ok:hover { border-color: rgba(var(--accent-rgb), .6); color: var(--accent); box-shadow: 0 0 16px -2px rgba(var(--accent-rgb), .6); }
-
-/* grid view */
-.rows.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 18px; }
-.rows.grid .row { grid-template-columns: 1fr; gap: 14px; align-items: start; padding: 16px; }
-.rows.grid .row .check { position: absolute; top: 16px; right: 16px; }
-.rows.grid .row { position: relative; }
-.rows.grid .row .item { padding-right: 28px; }
-.rows.grid .row .reason span { white-space: normal; }
-.rows.grid .row .row-actions { justify-content: flex-start; }
-
-.empty { padding: 48px 16px; text-align: center; color: var(--fg-50); border: 1px dashed var(--stroke-soft); border-radius: var(--r-card); margin-top: 18px; }
-.empty b { display: block; color: var(--fg-85); font-weight: 500; font-size: 15px; margin-bottom: 4px; }
-
-.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; font-size: 12.5px; color: var(--fg-50); }
-
-/* toast */
-.toast {
-  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 50;
-  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
-  display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px;
-  font-weight: 500; transition: opacity .3s var(--ease), transform .3s var(--ease), filter .3s;
-  filter: blur(6px);
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); filter: none; pointer-events: auto; }
-.toast svg.i { color: var(--accent); }
-.toast button { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0 0 0 6px; }
-
-.scrim { display: none; }
-
-/* ---------- Responsive ---------- */
-@media (max-width: 1180px) {
-  .list-head, .row { grid-template-columns: 28px minmax(0, 2fr) minmax(0, 1.5fr) 100px 84px; }
-  .row-actions .mini.more { display: none; }
-  .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
-}
-@media (max-width: 960px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
-  .sidebar {
-    position: fixed; z-index: 40; top: var(--gap); bottom: var(--gap); height: auto; width: 268px;
-    left: max(var(--gap), env(safe-area-inset-left, 0px));
-    transform: translateX(calc(-100% - 40px)); transition: transform .35s var(--ease);
-    background: linear-gradient(180deg, rgba(20,60,85,.82), rgba(14,46,70,.88));
-  }
-  body.nav-open .sidebar { transform: none; }
-  .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(4,16,28,.35); opacity: 0; pointer-events: none; transition: opacity .3s; }
-  body.nav-open .scrim { opacity: 1; pointer-events: auto; }
-  .icon-btn.menu-btn { display: grid; }
-  .user > div { display: none; }
-  .user { padding-right: 4px; }
-}
-@media (max-width: 760px) {
-  .topbar kbd, .tb-right .icon-btn.hide-sm { display: none; }
-  .panel { padding: 22px 18px 20px; border-radius: 22px; }
-  .list-head { display: none; }
-  .row { grid-template-columns: 28px minmax(0, 1fr); row-gap: 12px; }
-  .row .reason, .row .risk, .row .row-actions { grid-column: 2; }
-  .row-actions { justify-content: flex-start; }
-  .row-actions .mini.more { display: grid; }
-  .filters .search { flex: 1 1 100%; }
-  .filters .spacer { display: none; }
-  .seg[role="tablist"] { width: 100%; }
-  .seg[role="tablist"] button { flex: 1; justify-content: center; padding: 0 8px; gap: 6px; }
-  .actions .btn { flex: 1 1 auto; justify-content: center; }
-}
-@media (max-width: 480px) {
-  .topbar { gap: 8px; padding: 8px; }
-  .search { padding-left: 12px; }
-  .user { border-left: 0; margin-left: 0; padding: 0; }
-  .avatar { margin-left: 0; }
-  .tb-right { gap: 6px; }
-  .icon-btn { width: 40px; height: 40px; }
-  .seg button { padding: 0 10px; }
-  .stats { gap: 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
-}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
@@ -463,6 +40,16 @@ h1 { margin: 0; font-size: clamp(30px, 3.4vw, 40px); font-weight: 600; letter-sp
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.3.6-4 3.6 1.1 5.3L12 15.8l-4.8 2.7 1.1-5.3-4-3.6 5.3-.6z"/></symbol>
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5V4.5M5.5 5h11l-2 4 2 4h-11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 20 7.5M12 12 4 7.5M12 12v9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
   </defs>
 </svg>
 
@@ -470,302 +57,92 @@ h1 { margin: 0; font-size: clamp(30px, 3.4vw, 40px); font-weight: 600; letter-sp
 <div class="scrim" id="scrim"></div>
 
 <div class="app">
-  <!-- Sidebar -->
-  <aside class="sidebar glass" id="sidebar" aria-label="Main navigation">
-    <div class="brand">
-      <div class="logo"><svg class="i"><use href="#i-logo"/></svg></div>
-      <div><b>Code XR Admin</b><small>Control center</small></div>
-    </div>
+  <aside class="sidebar glass" id="sidebar" aria-label="주 메뉴">
+    <a class="brand" href="index.html" style="color:inherit;text-decoration:none">
+      <div class="logo"><svg class="i" aria-hidden="true"><use href="#i-logo"/></svg></div>
+      <div><b>Code XR Admin</b><small>컨트롤 센터</small></div>
+    </a>
     <nav class="nav">
-      <h6>Dashboard</h6>
-      <a href="#overview"><svg class="i"><use href="#i-grid"/></svg>Overview</a>
-      <a href="#analytics"><svg class="i"><use href="#i-chart"/></svg>Analytics</a>
-      <h6>People</h6>
-      <a href="#users"><svg class="i"><use href="#i-users"/></svg>Users<span class="count">3</span></a>
-      <a href="#teams"><svg class="i"><use href="#i-team"/></svg>Teams</a>
-      <a href="#clients"><svg class="i"><use href="#i-brief"/></svg>Clients</a>
-      <h6>Business</h6>
-      <a href="#listings"><svg class="i"><use href="#i-home"/></svg>Listings<span class="count">8</span></a>
-      <a href="#requests"><svg class="i"><use href="#i-inbox"/></svg>Requests<span class="count">5</span></a>
-      <a href="#moderation" class="active" aria-current="page"><svg class="i"><use href="#i-shield"/></svg>Moderation<span class="count" id="navCount">9</span></a>
-      <a href="#billing"><svg class="i"><use href="#i-card"/></svg>Billing</a>
-      <h6>System</h6>
-      <a href="#settings-page"><svg class="i"><use href="#i-gear"/></svg>Settings</a>
-      <a href="#audit"><svg class="i"><use href="#i-log"/></svg>Audit log</a>
-      <a href="#integrations"><svg class="i"><use href="#i-plug"/></svg>Integrations</a>
+      <h6>대시보드</h6>
+      <a href="index.html" class="active" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>개요</a>
+      <a href="analytics.html"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>분석</a>
+      <h6>사람</h6>
+      <a href="users.html"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>사용자<span class="count">3</span></a>
+      <a href="teams.html"><svg class="i" aria-hidden="true"><use href="#i-team"/></svg>팀</a>
+      <a href="clients.html"><svg class="i" aria-hidden="true"><use href="#i-brief"/></svg>고객사</a>
+      <h6>비즈니스</h6>
+      <a href="listings.html"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>매물<span class="count">8</span></a>
+      <a href="requests.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>요청<span class="count">5</span></a>
+      <a href="moderation.html"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>검수<span class="count" id="navCount">9</span></a>
+      <a href="billing.html"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg>결제</a>
+      <h6>시스템</h6>
+      <a href="settings.html"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>설정</a>
+      <a href="audit-log.html"><svg class="i" aria-hidden="true"><use href="#i-log"/></svg>감사 로그</a>
+      <a href="integrations.html"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>연동</a>
     </nav>
     <div class="plan">
-      <div class="plan-top"><b>Business plan</b><span class="seats">13 of 20 seats</span></div>
-      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="13" aria-label="Seats used"><i></i></div>
-      <p>Renews Jan 14 · <a href="#billing">Manage</a></p>
+      <div class="plan-top"><b>비즈니스 플랜</b><span class="seats">20석 중 13석</span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="13" aria-label="사용 중인 좌석"><i></i></div>
+      <p>1월 14일 갱신 · <a href="billing.html">관리</a></p>
     </div>
   </aside>
 
   <div class="col">
-    <!-- Top bar -->
     <header class="topbar glass">
-      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open navigation"><svg class="i"><use href="#i-menu"/></svg></button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="메뉴 열기"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
       <label class="search" for="globalSearch">
-        <svg class="i"><use href="#i-search"/></svg>
-        <input id="globalSearch" type="search" placeholder="Search people, clients, listings, requests…" autocomplete="off">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="globalSearch" type="search" placeholder="사람, 고객사, 매물, 요청 검색…" autocomplete="off">
         <kbd>⌘K</kbd>
       </label>
       <div class="tb-right">
-        <button class="icon-btn hide-sm" aria-label="Help"><svg class="i"><use href="#i-help"/></svg></button>
-        <button class="icon-btn hide-sm" aria-label="Messages"><svg class="i"><use href="#i-msg"/></svg></button>
-        <button class="icon-btn ai" aria-label="Open AI assistant" id="aiBtn"><svg class="i"><use href="#i-sparkle"/></svg></button>
-        <button class="icon-btn light" aria-label="Notifications, 4 unread"><svg class="i"><use href="#i-bell"/></svg><span class="dot"></span></button>
+        <button class="icon-btn hide-sm" aria-label="도움말" data-toast="도움말 센터가 열립니다"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></button>
+        <button class="icon-btn hide-sm" aria-label="메시지" data-toast="새 메시지가 2건 있습니다"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg></button>
+        <button class="icon-btn ai" aria-label="AI 어시스턴트 열기" data-toast="AI 어시스턴트: 검수 대기 9건 중 3건이 같은 판매자입니다. 묶어서 볼까요?"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg></button>
+        <button class="icon-btn light" aria-label="알림, 읽지 않음 4건" data-toast="읽지 않은 알림이 4건 있습니다"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="dot"></span></button>
         <div class="user">
-          <span class="avatar">HJ</span>
-          <div><b>Hana Jung</b><small>Trust &amp; Safety lead</small></div>
+          <span class="avatar">하나</span>
+          <div><b>정하나</b><small>운영 안전 책임자</small></div>
         </div>
       </div>
     </header>
 
-    <!-- Main -->
     <main class="panel glass">
       <div class="head">
         <div>
-          <div class="eyebrow"><span class="live"></span>Queue synced 1 min ago</div>
-          <h1>Moderation</h1>
-          <p class="desc">Review listings, profiles and requests flagged by people or by the AI screen before they go live. Approved items publish immediately.</p>
+          <div class="eyebrow"><span class="live"></span>11월 29일 일요일 · 실시간</div>
+          <h1>개요</h1>
+          <p class="desc">오늘 워크스페이스에서 일어난 일을 한눈에 봅니다. 처리할 일은 오른쪽에 모아 두었습니다.</p>
         </div>
-        <div class="actions">
-          <button class="btn" id="rulesBtn"><svg class="i"><use href="#i-sliders"/></svg>Moderation rules</button>
-          <button class="btn solid" id="approveSel" disabled><svg class="i"><use href="#i-check"/></svg>Approve selected <span class="n" id="selN">0</span></button>
-        </div>
+        <div class="actions"><button class="btn" data-toast="11월 운영 보고서(PDF)를 준비하고 있습니다"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>보고서 내보내기</button><button class="btn solid" data-toast="새 매물 등록 화면이 열립니다"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>매물 등록</button></div>
       </div>
-
-      <div class="stats">
-        <div class="stat"><span>Waiting for review</span><b id="stWaiting">9</b></div>
-        <div class="stat"><span>Median time to decision</span><b>18<small>min</small></b></div>
-        <div class="stat"><span>Flagged by AI screen</span><b id="stAi">6</b></div>
-        <div class="stat"><span>SLA (decide within 4 h)</span><b>96.4<small>%</small></b></div>
+      <div class="stats"><div class="stat"><span>활성 사용자</span><b>1,284</b><span class="delta up"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>+4.2% 지난주 대비</span></div><div class="stat"><span>이번 주 신규 매물</span><b>86</b><span class="delta up"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>+12건</span></div><div class="stat"><span>처리 중인 요청</span><b>23</b><span class="delta"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>-3건</span></div><div class="stat"><span>월 반복 매출</span><b>₩48.2<small>M</small></b><span class="delta up"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>+6.8%</span></div></div>
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-head"><div><h2>최근 14일 검수 처리량</h2><p>하루에 승인하거나 거절한 항목 수</p></div><div class="legend"><span><i></i>처리 건수</span></div></div>
+          <svg class="chart" viewBox="0 0 640 230" role="img" aria-label="최근 14일 검수 처리량, 11월 29일 78건으로 최고">
+  <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ec8f2" stop-opacity=".45"/><stop offset="1" stop-color="#5ec8f2" stop-opacity="0"/></linearGradient></defs>
+  <g class="grid"><line x1="34" x2="630" y1="202.0" y2="202.0"/><line x1="34" x2="630" y1="154.5" y2="154.5"/><line x1="34" x2="630" y1="107.0" y2="107.0"/><line x1="34" x2="630" y1="59.5" y2="59.5"/><line x1="34" x2="630" y1="12.0" y2="12.0"/></g><text x="26" y="206.0" text-anchor="end">0</text><text x="26" y="158.5" text-anchor="end">20</text><text x="26" y="111.0" text-anchor="end">40</text><text x="26" y="63.5" text-anchor="end">60</text><text x="26" y="16.0" text-anchor="end">80</text><text x="79.8" y="222" text-anchor="middle">11.17</text><text x="171.5" y="222" text-anchor="middle">11.19</text><text x="263.2" y="222" text-anchor="middle">11.21</text><text x="354.9" y="222" text-anchor="middle">11.23</text><text x="446.6" y="222" text-anchor="middle">11.25</text><text x="538.3" y="222" text-anchor="middle">11.27</text><text x="630.0" y="222" text-anchor="middle">11.29</text>
+  <path d="M34.0,202.0 L34.0,111.8 L79.8,102.2 L125.7,118.9 L171.5,80.9 L217.4,90.4 L263.2,69.0 L309.1,97.5 L354.9,57.1 L400.8,64.2 L446.6,45.3 L492.5,73.8 L538.3,31.0 L584.2,38.1 L630.0,16.8 L630.0,202.0 Z" fill="url(#ag)"/>
+  <polyline points="34.0,111.8 79.8,102.2 125.7,118.9 171.5,80.9 217.4,90.4 263.2,69.0 309.1,97.5 354.9,57.1 400.8,64.2 446.6,45.3 492.5,73.8 538.3,31.0 584.2,38.1 630.0,16.8" fill="none" stroke="#5ec8f2" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="630.0" cy="16.8" r="9" fill="#5ec8f2" fill-opacity=".2"/><circle cx="630.0" cy="16.8" r="4" fill="#fff" stroke="#5ec8f2" stroke-width="2"/>
+  <text x="620.0" y="4.8" text-anchor="end" style="fill:#fff;font-weight:700">78건</text>
+</svg>
+        </section>
+        <section class="card">
+          <div class="card-head"><div><h2>처리할 일</h2><p>지금 확인이 필요한 항목</p></div></div>
+          <ul class="list"><li><a href="moderation.html"><span class="ico accent"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="txt"><b>검수 대기</b><small>AI 표시 6건 포함</small></span><span class="big-n">9건</span></a></li><li><a href="requests.html"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg></span><span class="txt"><b>미처리 요청</b><small>1건은 SLA 1시간 남음</small></span><span class="big-n">5건</span></a></li><li><a href="users.html"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span><span class="txt"><b>수락 안 된 초대</b><small>가장 오래된 초대 2일 전</small></span><span class="big-n">3건</span></a></li><li><a href="billing.html"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg></span><span class="txt"><b>결제 실패</b><small>하버뷰 호텔 · 카드 만료</small></span><span class="big-n">1건</span></a></li></ul>
+        </section>
       </div>
-
-      <div class="filters">
-        <label class="search" for="queueSearch">
-          <svg class="i"><use href="#i-search"/></svg>
-          <input id="queueSearch" type="search" placeholder="Filter this queue" autocomplete="off">
-        </label>
-        <div class="seg" role="tablist" aria-label="Status">
-          <button role="tab" data-status="review" aria-selected="true">In review <span class="badge" data-c="review">0</span></button>
-          <button role="tab" data-status="approved" aria-selected="false">Approved <span class="badge" data-c="approved">0</span></button>
-          <button role="tab" data-status="rejected" aria-selected="false">Rejected <span class="badge" data-c="rejected">0</span></button>
-        </div>
-        <span class="spacer"></span>
-        <div class="seg icons" aria-label="Layout">
-          <button data-view="list" aria-pressed="true" aria-label="List view"><svg class="i"><use href="#i-list"/></svg></button>
-          <button data-view="grid" aria-pressed="false" aria-label="Grid view"><svg class="i"><use href="#i-grid"/></svg></button>
-        </div>
-      </div>
-
-      <div class="list-head" id="listHead">
-        <label class="check" title="Select all"><input type="checkbox" id="selAll" aria-label="Select all"><span></span></label>
-        <span>Item</span><span>Flag reason</span><span>Risk score</span><span>Decide</span>
-      </div>
-      <div class="rows" id="rows"></div>
-
-      <div class="foot">
-        <span id="footText"></span>
-        <span>Risk score: chance the item breaks a policy, from the AI screen</span>
-      </div>
+      <section class="card" style="margin-top:14px">
+        <div class="card-head"><div><h2>최근 활동</h2><p>팀원과 시스템이 남긴 기록</p></div><a class="link" href="audit-log.html">감사 로그 전체 보기 <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        <ul class="list"><li><span class="av">박</span><span class="txt"><b>매물 ‘성수 루프탑 이벤트 공간’을 승인했습니다</b><small>박다니엘</small></span><span class="meta">13:47</span></li><li><span class="av">김</span><span class="txt"><b>서지민 님의 역할을 검수자로 바꿨습니다</b><small>김민아</small></span><span class="meta">13:20</span></li><li><span class="av c">AI</span><span class="txt"><b>위험도 97인 매물 L-30519를 자동 거절했습니다</b><small>시스템</small></span><span class="meta">12:58</span></li><li><span class="av">이</span><span class="txt"><b>블루핀 물류를 엔터프라이즈 플랜으로 올렸습니다</b><small>이준호</small></span><span class="meta">어제</span></li><li><span class="av">배</span><span class="txt"><b>11월 청구서 INV-2026-11을 내려받았습니다</b><small>배민호</small></span><span class="meta">11:31</span></li></ul>
+      </section>
     </main>
   </div>
 </div>
 
-<div class="toast glass" id="toast" role="status" aria-live="polite"><svg class="i"><use href="#i-check"/></svg><span id="toastText"></span><button id="toastUndo">Undo</button></div>
-
-<script>
-(function () {
-  var KIND = {
-    Listing: "i-home", Request: "i-inbox", Profile: "i-brief", Review: "i-star", Comment: "i-msg"
-  };
-  var items = [
-    { id: 1,  title: "Sunlit loft near Hangang Park", kind: "Listing", by: "Mina Seo", ago: "12 min ago", reason: "Photos may show a different property", ai: true, risk: 64, status: "review" },
-    { id: 2,  title: "Refund request #4821", kind: "Request", by: "Daniel Park", ago: "25 min ago", reason: "Amount exceeds plan refund limit", ai: false, risk: 41, status: "review" },
-    { id: 3,  title: "Northwind Studio", kind: "Profile", by: "Self sign-up", ago: "48 min ago", reason: "Business number not verified", ai: true, risk: 58, status: "review" },
-    { id: 4,  title: "Review of Harbor View Suites", kind: "Review", by: "Guest 2291", ago: "1 h ago", reason: "Possible abusive language", ai: true, risk: 82, status: "review" },
-    { id: 5,  title: "Office desk, 4 seats, Gangnam", kind: "Listing", by: "Joon Lee", ago: "2 h ago", reason: "Price 61% below area median", ai: true, risk: 73, status: "review" },
-    { id: 6,  title: "Data export request", kind: "Request", by: "Seat: ops-07", ago: "3 h ago", reason: "Requested by a suspended seat", ai: false, risk: 69, status: "review" },
-    { id: 7,  title: "Lee & Partners", kind: "Profile", by: "Sales import", ago: "4 h ago", reason: "Logo resembles a registered brand", ai: false, risk: 35, status: "review" },
-    { id: 8,  title: "Weekend studio rental", kind: "Listing", by: "Ara Kim", ago: "5 h ago", reason: "Duplicate of listing L-30418", ai: true, risk: 52, status: "review" },
-    { id: 9,  title: "Comment on request #4790", kind: "Comment", by: "Client: Bluefin", ago: "6 h ago", reason: "Contains an off-platform payment link", ai: true, risk: 88, status: "review" },
-    { id: 10, title: "Rooftop event space, Seongsu", kind: "Listing", by: "Yuna Choi", ago: "Today 09:12", reason: "Manual spot check", ai: false, risk: 12, status: "approved" },
-    { id: 11, title: "Bluefin Logistics", kind: "Profile", by: "Self sign-up", ago: "Today 08:40", reason: "New client over 50 seats", ai: false, risk: 18, status: "approved" },
-    { id: 12, title: "Seat transfer request #4777", kind: "Request", by: "Minho Bae", ago: "Yesterday", reason: "Transfer between two workspaces", ai: false, risk: 22, status: "approved" },
-    { id: 13, title: "Free tablet giveaway, DM me", kind: "Listing", by: "acct-55821", ago: "Yesterday", reason: "Spam pattern, 14 copies", ai: true, risk: 97, status: "rejected" },
-    { id: 14, title: "Review of Mapo Co-living", kind: "Review", by: "Guest 1880", ago: "Nov 27", reason: "Personal phone number in text", ai: true, risk: 76, status: "rejected" }
-  ];
-
-  var state = { status: "review", view: "list", q: "", sel: new Set() };
-  var $ = function (s) { return document.querySelector(s); };
-  var rowsEl = $("#rows");
-  var LABEL = { review: "in review", approved: "approved", rejected: "rejected" };
-
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-
-  function visible() {
-    var q = state.q.trim().toLowerCase();
-    return items.filter(function (it) {
-      if (it.status !== state.status) return false;
-      if (!q) return true;
-      return (it.title + " " + it.kind + " " + it.by + " " + it.reason).toLowerCase().indexOf(q) > -1;
-    });
-  }
-
-  function actionsFor(it) {
-    if (it.status === "review") {
-      return '<button class="mini ok" data-act="approved" data-id="' + it.id + '" aria-label="Approve ' + esc(it.title) + '" title="Approve"><svg class="i"><use href="#i-check"/></svg></button>' +
-             '<button class="mini" data-act="rejected" data-id="' + it.id + '" aria-label="Reject ' + esc(it.title) + '" title="Reject"><svg class="i"><use href="#i-x"/></svg></button>' +
-             '<button class="mini more" data-act="more" data-id="' + it.id + '" aria-label="More actions" title="More"><svg class="i"><use href="#i-more"/></svg></button>';
-    }
-    return '<button class="mini" data-act="review" data-id="' + it.id + '" aria-label="Send back to review" title="Send back to review"><svg class="i"><use href="#i-undo"/></svg></button>';
-  }
-
-  function render() {
-    var list = visible();
-    // counts
-    ["review", "approved", "rejected"].forEach(function (s) {
-      var n = items.filter(function (i) { return i.status === s; }).length;
-      document.querySelector('[data-c="' + s + '"]').textContent = n;
-    });
-    var waiting = items.filter(function (i) { return i.status === "review"; });
-    $("#navCount").textContent = waiting.length;
-    $("#stWaiting").textContent = waiting.length;
-    $("#stAi").textContent = waiting.filter(function (i) { return i.ai; }).length;
-
-    // drop selections that left the view
-    var ids = new Set(list.map(function (i) { return i.id; }));
-    state.sel.forEach(function (id) { if (!ids.has(id)) state.sel.delete(id); });
-
-    rowsEl.className = "rows" + (state.view === "grid" ? " grid" : "");
-    $("#listHead").hidden = state.view === "grid" || list.length === 0;
-
-    if (!list.length) {
-      rowsEl.innerHTML = '<div class="empty"><b>' + (state.q ? "No matches" : "Queue clear") + '</b>' +
-        (state.q ? "Nothing " + LABEL[state.status] + " matches “" + esc(state.q) + "”." : "Nothing is " + LABEL[state.status] + " right now.") + '</div>';
-    } else {
-      rowsEl.innerHTML = list.map(function (it, idx) {
-        var high = it.risk >= 70;
-        return '<div class="row' + (state.sel.has(it.id) ? " sel" : "") + '" data-row="' + it.id + '" style="animation-delay:' + (idx * 35) + 'ms">' +
-          '<label class="check"><input type="checkbox" data-sel="' + it.id + '"' + (state.sel.has(it.id) ? " checked" : "") + ' aria-label="Select ' + esc(it.title) + '"><span></span></label>' +
-          '<div class="item"><span class="thumb"><svg class="i"><use href="#' + KIND[it.kind] + '"/></svg></span>' +
-            '<div style="min-width:0"><b>' + esc(it.title) + '</b><small>' + it.kind + ' · ' + esc(it.by) + ' · ' + it.ago + '</small></div></div>' +
-          '<div class="reason">' + (it.ai ? '<span class="chip ai"><svg class="i"><use href="#i-sparkle"/></svg>AI</span>' : '<span class="chip"><svg class="i"><use href="#i-flag"/></svg>User</span>') +
-            '<span>' + esc(it.reason) + '</span></div>' +
-          '<div class="risk"><div class="risk-top"><span>' + (high ? "High" : it.risk >= 40 ? "Medium" : "Low") + '</span><b>' + it.risk + '</b></div>' +
-            '<div class="meter' + (high ? " high" : "") + '"><i style="width:' + it.risk + '%"></i></div></div>' +
-          '<div class="row-actions">' + actionsFor(it) + '</div>' +
-        '</div>';
-      }).join("");
-    }
-
-    var n = state.sel.size;
-    $("#selN").textContent = n;
-    $("#approveSel").disabled = !(n > 0 && state.status === "review");
-    var all = $("#selAll");
-    all.checked = list.length > 0 && n === list.length;
-    all.indeterminate = n > 0 && n < list.length;
-    $("#footText").textContent = "Showing " + list.length + " of " + items.filter(function (i) { return i.status === state.status; }).length + " " + LABEL[state.status];
-  }
-
-  // toast with undo
-  var toastTimer, lastUndo = null;
-  function toast(msg, undo) {
-    $("#toastText").textContent = msg;
-    lastUndo = undo || null;
-    $("#toastUndo").hidden = !undo;
-    $("#toast").classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { $("#toast").classList.remove("show"); }, 4200);
-  }
-  $("#toastUndo").addEventListener("click", function () {
-    if (lastUndo) { lastUndo(); lastUndo = null; render(); }
-    $("#toast").classList.remove("show");
-  });
-
-  function move(ids, to) {
-    var prev = ids.map(function (id) { var it = items.find(function (i) { return i.id === id; }); return [it, it.status]; });
-    var rows = ids.map(function (id) { return rowsEl.querySelector('[data-row="' + id + '"]'); }).filter(Boolean);
-    rows.forEach(function (r) { r.classList.add("leaving"); });
-    setTimeout(function () {
-      prev.forEach(function (p) { p[0].status = to; state.sel.delete(p[0].id); });
-      render();
-      var verb = to === "approved" ? "Approved" : to === "rejected" ? "Rejected" : "Sent back to review:";
-      var what = ids.length === 1 ? "“" + prev[0][0].title + "”" : ids.length + " items";
-      toast(verb + " " + what, function () { prev.forEach(function (p) { p[0].status = p[1]; }); });
-    }, rows.length ? 260 : 0);
-  }
-
-  rowsEl.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-act]");
-    if (!b) return;
-    var id = +b.dataset.id;
-    if (b.dataset.act === "more") { toast("Opens the full case: history, reporter notes and similar items"); return; }
-    move([id], b.dataset.act);
-  });
-  rowsEl.addEventListener("change", function (e) {
-    var c = e.target.closest("[data-sel]");
-    if (!c) return;
-    var id = +c.dataset.sel;
-    c.checked ? state.sel.add(id) : state.sel.delete(id);
-    render();
-  });
-  $("#selAll").addEventListener("change", function (e) {
-    state.sel.clear();
-    if (e.target.checked) visible().forEach(function (i) { state.sel.add(i.id); });
-    render();
-  });
-  $("#approveSel").addEventListener("click", function () { move(Array.from(state.sel), "approved"); });
-  $("#rulesBtn").addEventListener("click", function () { toast("Rules: auto-reject risk ≥ 95, escalate payments links, 4 h SLA"); });
-  $("#aiBtn").addEventListener("click", function () { toast("Assistant: 3 of 9 items look like the same seller. Group them?"); });
-
-  document.querySelectorAll("[data-status]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      state.status = b.dataset.status; state.sel.clear();
-      document.querySelectorAll("[data-status]").forEach(function (x) { x.setAttribute("aria-selected", x === b); });
-      render();
-    });
-  });
-  document.querySelectorAll("[data-view]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      state.view = b.dataset.view;
-      document.querySelectorAll("[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
-      try { localStorage.setItem("cxr-view", state.view); } catch (e) {}
-      render();
-    });
-  });
-  try {
-    var v = localStorage.getItem("cxr-view");
-    if (v === "grid" || v === "list") {
-      state.view = v;
-      document.querySelectorAll("[data-view]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.view === v); });
-    }
-  } catch (e) {}
-
-  $("#queueSearch").addEventListener("input", function (e) { state.q = e.target.value; render(); });
-  $("#globalSearch").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { state.q = e.target.value; $("#queueSearch").value = e.target.value; render(); }
-  });
-  document.addEventListener("keydown", function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#globalSearch").focus(); }
-    if (e.key === "Escape") document.body.classList.remove("nav-open");
-  });
-
-  // mobile drawer
-  $("#menuBtn").addEventListener("click", function () { document.body.classList.add("nav-open"); });
-  $("#scrim").addEventListener("click", function () { document.body.classList.remove("nav-open"); });
-  document.querySelectorAll(".nav a").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      e.preventDefault();
-      document.body.classList.remove("nav-open");
-      if (!a.classList.contains("active")) toast(a.textContent.replace(/\d+$/, "").trim() + " is outside this prototype");
-    });
-  });
-
-  render();
-})();
-</script>
+<div class="toast glass" id="toast" role="status" aria-live="polite"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span id="toastText"></span><button id="toastUndo" hidden>실행 취소</button></div>
+<script src="assets/js/common.js"></script>
 </body>
 </html>
